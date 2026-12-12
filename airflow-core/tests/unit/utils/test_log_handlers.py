@@ -707,8 +707,20 @@ class TestFileTaskLogHandler:
                     ["found local logs"],
                     [convert_list_to_stream("local\nlog\ncontent".splitlines())],
                 )
-                # only when not read from remote and TI is unfinished will read from local
-                if not remote_logs:
+                if remote_logs:
+                    expected_logs = [
+                        "::group::Log message source details",
+                        "found remote logs",
+                        "found local logs",
+                        "::endgroup::",
+                        "local",
+                        "log",
+                        "content",
+                        "remote",
+                        "log",
+                        "content",
+                    ]
+                else:
                     expected_logs = [
                         "::group::Log message source details",
                         "found local logs",
