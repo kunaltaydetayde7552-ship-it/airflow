@@ -504,7 +504,7 @@ NEXT = DagRunInfo.exact(pendulum.datetime(year=2024, month=8, day=16, hour=3))
     ("run_immediately", "current_time", "correct_interval"),
     [
         (True, WAY_AFTER, PREVIOUS),
-        (False, JUST_AFTER, PREVIOUS),
+        (False, JUST_AFTER, NEXT),
         (False, WAY_AFTER, NEXT),
         (datetime.timedelta(minutes=10), JUST_AFTER, PREVIOUS),
         (datetime.timedelta(minutes=10), WAY_AFTER, NEXT),
@@ -525,7 +525,7 @@ def test_run_immediately(catchup, run_immediately, current_time, correct_interva
 
 
 @pytest.mark.parametrize("catchup", [True, False])
-def test_run_immediately_fast_dag(catchup):
+def test_run_immediately_false_skips_to_next(catchup):
     timetable = CronTriggerTimetable(
         "*/10 3 * * *",  # Runs every 10 minutes, so falls back to 5 min hardcoded limit on buffer time
         timezone=utc,
@@ -536,7 +536,21 @@ def test_run_immediately_fast_dag(catchup):
             last_automated_data_interval=None,
             restriction=TimeRestriction(earliest=None, latest=None, catchup=catchup),
         )
-        assert next_info == PREVIOUS
+        assert next_info == NEXT
+
+
+def test_run_immediately_false_with_start_date():
+    """A start_date must not make run_immediately=False select a past cron point."""
+    timetable = CronTriggerTimetable("*/10 * * * *", timezone=utc, run_immediately=False)
+    current_time = pendulum.datetime(2024, 1, 1, 7, 14, tz=utc)
+    with time_machine.travel(current_time):
+        next_info = timetable.next_dagrun_info(
+            last_automated_data_interval=None,
+            restriction=TimeRestriction(
+                earliest=pendulum.datetime(2024, 1, 1, tz=utc), latest=None, catchup=False
+            ),
+        )
+    assert next_info == DagRunInfo.exact(pendulum.datetime(2024, 1, 1, 7, 20, tz=utc))
 
 
 @pytest.mark.parametrize(
