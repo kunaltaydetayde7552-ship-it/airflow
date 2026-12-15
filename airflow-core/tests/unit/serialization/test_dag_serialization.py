@@ -661,6 +661,15 @@ class TestStringifiedDAGs:
             "__var": {},
         }
 
+    @pytest.mark.parametrize("field", ["pool_slots", "priority_weight"])
+    def test_dag_serialization_rejects_fractional_integer_task_fields(self, field):
+        """Reject task values that would later fail TaskInstance validation."""
+        serialized_dag = DagSerialization.to_dict(make_simple_dag())
+        serialized_dag["dag"]["tasks"][0]["__var"][field] = 1.5
+
+        with pytest.raises(jsonschema.ValidationError):
+            DagSerialization.validate_schema(serialized_dag)
+
     @pytest.mark.db_test
     def test_dag_serialization_unregistered_custom_timetable(self):
         """Verify serialization fails without timetable registration."""

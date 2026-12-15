@@ -265,7 +265,11 @@
           "__var": {
             "type": "object",
             "required": [ "task_id" ],
-            "properties": { "task_id": { "type": "string" } }
+            "properties": {
+              "task_id": { "type": "string" },
+              "pool_slots": { "type": "integer" },
+              "priority_weight": { "type": "integer" }
+            }
           }
         }
       }
